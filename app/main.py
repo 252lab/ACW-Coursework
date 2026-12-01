@@ -699,6 +699,9 @@ def route_input():
         except TfLAPIError as error:
             logger.warning("TfL API request failed: %s", error)
             return error_found(str(error))
+        except (ValueError, TypeError) as error:
+            logger.warning("Invalid route input: %s", error)
+            return error_found(str(error))
         except Exception:
             logger.exception("Unexpected error while planning route")
             return error_found("An unexpected error occurred while planning your route. Please try again.")
@@ -720,37 +723,25 @@ def validate_inputs(startLocation, endLocation, startTime):
     # assigning variables
     startID = ""
     endID = ""
-    
+
     # Check that the user entered two different stations and that both exist.
+    if not startLocation or not endLocation:
+        raise ValueError("Please enter both stations.")
+
+    if startLocation.strip().lower() == endLocation.strip().lower():
+        raise ValueError("Please enter two different stations.")
+
     try:
-        # check if start station and end station can be found in the API/data
-        if (startLocation.strip().lower() == endLocation.strip().lower()):
+        startID = find_station(startLocation)
+        endID = find_station(endLocation)
+    except (ValueError, KeyError, AttributeError):
+        raise ValueError("Couldn't validate station inputs.") from None
 
-            # output an error message about this
-            message = "Please enter two different stations."
-            return error_found(message)
+    if startID == -1 or endID == -1:
+        raise ValueError("One or both of your stations could not be found.")
 
-        else:
-
-            # otherwise try and find station data
-            startID = find_station(startLocation)
-            endID = find_station(endLocation)
-
-            #if either id is -1, it cannot be found
-            if (startID == -1 or endID == -1):
-
-                # output the error message
-                message = "One or both of your stations could not be found."
-                return error_found(message)
-
-    except:
-        # if exception is raised, assume something is wrong with inputs
-        message = "Couldn't validate station inputs."
-        return error_found(message)
-    
     # Use the current UTC time when no start time was entered.
     try:
-        # if no time is entered, get the current time as the start time
         if startTime == "":
             startTime = datetime.now(timezone.utc)
         else:
@@ -761,11 +752,8 @@ def validate_inputs(startLocation, endLocation, startTime):
                 day=now.day,
                 tzinfo=timezone.utc,
             )
-            
-    except Exception:
-        # outputting error
-        message = "Couldn't validate time inputs."
-        return error_found(message)
+    except (TypeError, ValueError):
+        raise ValueError("Couldn't validate time inputs.") from None
 
     # Return station IDs and a datetime to the route search.
     return startID, endID, startTime
