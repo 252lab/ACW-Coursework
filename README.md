@@ -47,7 +47,7 @@ Space complexity:
 
 $`O(b^d)`$
 
-This is the space complexity for the A* algorithm as all nodes must be kep track of in the algorithm (closed list, open list, 
+This is the space complexity for the A* algorithm as all nodes must be kep track of in the algorithm (closed list, open list).
 
 For our algorithm:
 
